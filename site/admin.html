@@ -42,6 +42,8 @@ th{font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--in
 td{padding:10px 12px;border-bottom:1px solid #f2ecdf;font-size:.92rem;vertical-align:middle}
 td img{width:46px;height:46px;object-fit:cover}
 td .noimg{width:46px;height:46px;background:var(--cream);display:flex;align-items:center;justify-content:center;color:var(--gold);font-family:'Playfair Display',serif;font-style:italic}
+.chgphoto{display:block;border:none;background:none;color:var(--ink-soft);font-size:.68rem;text-decoration:underline;cursor:pointer;padding:3px 0 0;width:46px;text-align:center}
+.chgphoto:hover{color:var(--navy)}
 .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
 .formgrid label{display:block;font-size:.64rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-bottom:5px}
 .hintline{font-size:.82rem;color:var(--ink-soft);margin-top:10px}
@@ -253,7 +255,7 @@ window.toggleTag = (el) => {
 function renderProducts(){
   $('#prodTable').innerHTML = '<table><tr><th></th><th>Name</th><th>Category</th><th>Occasions</th><th>Price</th><th>Per</th><th>Fav</th><th></th></tr>' +
     PRODUCTS.map((p,i)=>`<tr>
-      <td>${p.img?`<img src="${esc(p.img)}">`:'<div class="noimg">'+esc(p.name[0])+'</div>'}</td>
+      <td>${p.img?`<img src="${esc(p.img)}">`:'<div class="noimg">'+esc(p.name[0])+'</div>'}<button class="chgphoto" data-i="${i}">${p.img?'photo':'add photo'}</button></td>
       <td>${esc(p.name)}</td>
       <td>${esc((CATS.find(c=>c.key===p.cat)||{}).name||p.cat)}</td>
       <td>${occCell(p,i)}</td>
@@ -262,7 +264,24 @@ function renderProducts(){
       <td style="text-align:center"><input type="checkbox" ${p.fav?'checked':''} onchange="PRODUCTS[${i}].fav=this.checked;saveProducts()"></td>
       <td><button class="btn red" onclick="removeProduct(${i})">Remove</button></td>
     </tr>`).join('') + '</table>';
+  document.querySelectorAll('.chgphoto').forEach(b => b.onclick = () => { photoIdx = +b.dataset.i; photoPicker.click(); });
 }
+/* one shared file picker for the per-row "photo" buttons */
+const photoPicker = document.createElement('input');
+photoPicker.type = 'file'; photoPicker.accept = 'image/*';
+let photoIdx = -1;
+photoPicker.onchange = async () => {
+  const f = photoPicker.files[0];
+  if (!f || photoIdx < 0) return;
+  try{
+    const up = await fetch('/api/admin/upload', {method:'POST', headers:{'content-type':f.type}, body:f});
+    const ud = await up.json();
+    if (!up.ok) throw new Error(ud.error || 'upload failed');
+    PRODUCTS[photoIdx].img = ud.url;
+    await saveProducts();
+  }catch(e){ alert('Could not upload the photo: ' + e.message); }
+  photoPicker.value = ''; photoIdx = -1;
+};
 function renderNpOcc(){
   $('#npOcc').innerHTML = OCC.map(o=>`<label><input type="checkbox" class="npocc" value="${o.key}"> ${esc(o.name)}</label>`).join('') || '<span style="font-size:.85rem;color:var(--ink-soft)">No occasions yet — add some in the Occasions tab.</span>';
 }
