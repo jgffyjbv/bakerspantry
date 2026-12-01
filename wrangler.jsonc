@@ -21,5 +21,10 @@
   },
   "send_email": [
     { "name": "SEND_EMAIL" }
+  ],
+  // Admin wrong-password limit (Dec 1 2026). namespace_id must be unique in the avrumy95 account.
+  "ratelimits": [
+    { "name": "RL_LOGIN", "namespace_id": "7101", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_LOGIN_ALL", "namespace_id": "7102", "simple": { "limit": 30, "period": 60 } }
   ]
 }

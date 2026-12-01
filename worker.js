@@ -316,6 +316,16 @@ export default {
 
     /* ---------- admin ---------- */
     if (p === "/api/admin/login" && request.method === "POST") {
+      /* wrong-password limit (Dec 1 2026): 5 tries a minute per connection, 30 a minute in all.
+         A broken limiter never blocks a login. */
+      try {
+        const ip = request.headers.get("cf-connecting-ip") || "x";
+        const [a, z] = await Promise.all([
+          env.RL_LOGIN ? env.RL_LOGIN.limit({ key: "ip:" + ip }) : { success: true },
+          env.RL_LOGIN_ALL ? env.RL_LOGIN_ALL.limit({ key: "all" }) : { success: true }
+        ]);
+        if (!a.success || !z.success) return J({ error: "Too many tries. Please wait a minute and try again." }, 429);
+      } catch (e) { console.log("login-limit error", String(e)); }
       let b; try { b = await request.json(); } catch { return J({ error: "bad json" }, 400); }
       /* two valid passwords: the original (on the Mac) and the one given to the client */
       const okPw = b.password && (

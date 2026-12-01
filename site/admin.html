@@ -180,7 +180,7 @@ function showApp(){ $('#loginView').style.display='none'; $('#app').style.displa
 
 $('#loginBtn').onclick = async () => {
   const r = await fetch('/api/admin/login', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({password: $('#pw').value})});
-  if (r.ok) showApp(); else $('#loginMsg').textContent = 'Wrong password.';
+  if (r.ok) showApp(); else $('#loginMsg').textContent = r.status === 429 ? 'Too many tries. Please wait a minute and try again.' : 'Wrong password.';
 };
 $('#pw').addEventListener('keydown', e => { if (e.key==='Enter') $('#loginBtn').click(); });
 $('#logoutBtn').onclick = async () => { await fetch('/api/admin/logout', {method:'POST'}); showLogin(); };
